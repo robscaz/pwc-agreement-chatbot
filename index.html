@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PwC Agreement Desk - Engagement Letter Intake</title>
+<style>
+  :root {
+    --cobalt: #4C00FF;
+    --inkwell: #130032;
+    --deep-violet: #26065D;
+    --mist: #CBC2FF;
+    --ecru: #F8F3F0;
+    --white: #FFFFFF;
+    --poppy: #FF5252;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(180deg, var(--ecru) 0%, var(--white) 100%);
+    color: var(--inkwell);
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+  }
+  .app {
+    width: 100%;
+    max-width: 640px;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  header {
+    background: var(--inkwell);
+    color: var(--white);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  header .logo-dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--cobalt);
+    box-shadow: 0 0 0 4px rgba(76,0,255,0.25);
+  }
+  header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+  header p { margin: 2px 0 0; font-size: 12px; color: var(--mist); }
+
+  #chat {
+    flex: 1;
+    padding: 24px 20px 140px;
+    overflow-y: auto;
+  }
+  .bubble {
+    max-width: 82%;
+    padding: 12px 16px;
+    border-radius: 14px;
+    margin-bottom: 12px;
+    font-size: 14.5px;
+    line-height: 1.5;
+    animation: rise 0.25s ease;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: translateY(0);} }
+  .bot {
+    background: var(--white);
+    border: 1px solid #E7E1FB;
+    color: var(--inkwell);
+    border-bottom-left-radius: 4px;
+  }
+  .user {
+    background: var(--cobalt);
+    color: var(--white);
+    margin-left: auto;
+    border-bottom-right-radius: 4px;
+  }
+  .options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 4px 0 16px;
+  }
+  .opt-btn {
+    background: var(--white);
+    border: 1.5px solid var(--cobalt);
+    color: var(--cobalt);
+    padding: 9px 16px;
+    border-radius: 20px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .opt-btn:hover { background: var(--cobalt); color: var(--white); }
+
+  #inputBar {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    max-width: 640px;
+    background: var(--white);
+    border-top: 1px solid #E7E1FB;
+    padding: 14px 16px;
+    display: flex;
+    gap: 10px;
+  }
+  #inputBar input {
+    flex: 1;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1.5px solid #DDD3FA;
+    font-size: 14.5px;
+    outline: none;
+  }
+  #inputBar input:focus { border-color: var(--cobalt); }
+  #inputBar button, .send-btn {
+    background: var(--cobalt);
+    color: var(--white);
+    border: none;
+    padding: 0 20px;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  #inputBar button:disabled { background: #C9C1E8; cursor: not-allowed; }
+
+  .summary-card {
+    background: var(--white);
+    border: 1px solid #E7E1FB;
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+    font-size: 13.5px;
+  }
+  .summary-card div { padding: 4px 0; border-bottom: 1px dashed #EEE6FF; }
+  .summary-card div:last-child { border-bottom: none; }
+  .summary-card b { color: var(--deep-violet); }
+
+  .status-pill {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .ok { background: #E4F7EC; color: #15803D; }
+  .err { background: #FDE7E7; color: #B91C1C; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo-dot"></div>
+    <div>
+      <h1>PwC Agreement Desk</h1>
+      <p>Engagement Letter Intake &middot; powered by Docusign Workflow Builder</p>
+    </div>
+  </header>
+
+  <div id="chat"></div>
+
+  <div id="inputBar" style="display:none;">
+    <input id="textInput" type="text" placeholder="Type your answer..." autocomplete="off">
+    <button id="sendBtn">Send</button>
+  </div>
+</div>
+
+<script>
+const chat = document.getElementById('chat');
+const inputBar = document.getElementById('inputBar');
+const textInput = document.getElementById('textInput');
+const sendBtn = document.getElementById('sendBtn');
+
+const answers = {};
+
+// ---- Question script -------------------------------------------------
+// type: text | date | choice | yesno
+const questions = [
+  { key: 'clientLegalName', type: 'text', q: "Let's get the engagement letter started. What's the client's full legal name?" },
+  { key: 'clientAddress', type: 'text', q: "What's the client's registered address?" },
+  { key: 'clientContactName', type: 'text', q: "Who's the primary client contact?" },
+  { key: 'clientContactEmail', type: 'text', q: "What's their email address?" },
+  { key: 'serviceLine', type: 'choice', q: 'Which service line is this engagement for?', options: ['Audit', 'Tax', 'Advisory', 'Consulting'] },
+  { key: 'scopeDescription', type: 'text', q: 'Give me a short description of the scope of services.' },
+  { key: 'engagementStartDate', type: 'date', q: 'What date does the engagement start? (DD/MM/YYYY)' },
+  { key: 'multiYearEngagement', type: 'yesno', q: 'Is this a multi-year or renewable engagement?' },
+  { key: 'feeStructure', type: 'choice', q: "What's the fee structure?", options: ['Fixed Fee', 'Time & Materials', 'Retainer'] },
+  { key: 'retainerAmount', type: 'text', q: "What's the monthly retainer amount (GBP)?", skipIf: a => a.feeStructure !== 'Retainer' },
+  { key: 'regulatedEntity', type: 'yesno', q: 'Is the client a regulated entity (e.g. FCA, PRA)?' },
+  { key: 'crossBorderTransfer', type: 'yesno', q: 'Will the services involve cross-border transfer of personal data?' },
+  { key: 'conflictOfInterest', type: 'yesno', q: 'Has a conflict of interest been identified for this engagement?' },
+  { key: 'thirdPartyReliance', type: 'yesno', q: 'Will a third party rely on the deliverables?' },
+  { key: 'liabilityCapRequested', type: 'yesno', q: 'Has a liability cap been requested?' },
+  { key: 'liabilityCapAmount', type: 'text', q: 'What liability cap amount has been agreed (GBP)?', skipIf: a => a.liabilityCapRequested !== 'Yes' },
+  { key: 'governingLaw', type: 'choice', q: 'Which governing law should apply?', options: ['England & Wales', 'Scotland', 'Northern Ireland', 'Other'] },
+  { key: 'firmSignatoryName', type: 'text', q: 'Lastly, who is the firm signatory for this engagement letter?' },
+];
+
+let step = 0;
+
+function addBubble(text, who) {
+  const b = document.createElement('div');
+  b.className = 'bubble ' + who;
+  b.textContent = text;
+  chat.appendChild(b);
+  chat.scrollTop = chat.scrollHeight;
+  return b;
+}
+
+function addOptions(options, onPick) {
+  const wrap = document.createElement('div');
+  wrap.className = 'options';
+  options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.textContent = opt;
+    btn.onclick = () => { wrap.remove(); onPick(opt); };
+    wrap.appendChild(btn);
+  });
+  chat.appendChild(wrap);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function askNext() {
+  if (step >= questions.length) { showSummary(); return; }
+  const qDef = questions[step];
+  if (qDef.skipIf && qDef.skipIf(answers)) { step++; askNext(); return; }
+
+  setTimeout(() => {
+    addBubble(qDef.q, 'bot');
+    if (qDef.type === 'choice') {
+      inputBar.style.display = 'none';
+      addOptions(qDef.options, (val) => handleAnswer(qDef, val));
+    } else if (qDef.type === 'yesno') {
+      inputBar.style.display = 'none';
+      addOptions(['Yes', 'No'], (val) => handleAnswer(qDef, val));
+    } else {
+      inputBar.style.display = 'flex';
+      textInput.type = qDef.type === 'date' ? 'text' : 'text';
+      textInput.value = '';
+      textInput.focus();
+    }
+  }, 300);
+}
+
+function handleAnswer(qDef, val) {
+  answers[qDef.key] = val;
+  addBubble(val, 'user');
+  step++;
+  askNext();
+}
+
+sendBtn.onclick = submitText;
+textInput.addEventListener('keydown', e => { if (e.key === 'Enter') submitText(); });
+
+function submitText() {
+  const val = textInput.value.trim();
+  if (!val) return;
+  const qDef = questions[step];
+  handleAnswer(qDef, val);
+}
+
+function showSummary() {
+  inputBar.style.display = 'none';
+  addBubble("That's everything I need. Here's a summary before I send this to the Agreement Desk workflow:", 'bot');
+
+  const card = document.createElement('div');
+  card.className = 'summary-card';
+  questions.forEach(q => {
+    if (answers[q.key] === undefined) return;
+    const row = document.createElement('div');
+    row.innerHTML = `<b>${q.q.replace(/\?$/, '')}:</b> ${answers[q.key]}`;
+    card.appendChild(row);
+  });
+  chat.appendChild(card);
+
+  const confirmWrap = document.createElement('div');
+  confirmWrap.className = 'options';
+  const submitBtn = document.createElement('button');
+  submitBtn.className = 'opt-btn';
+  submitBtn.textContent = 'Submit to Agreement Desk';
+  submitBtn.onclick = () => { confirmWrap.remove(); sendToDocusign(); };
+  confirmWrap.appendChild(submitBtn);
+  chat.appendChild(confirmWrap);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function sendToDocusign() {
+  addBubble('Submitting and triggering the Workflow Builder process...', 'bot');
+  try {
+    const resp = await fetch('/api/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ answers })
+    });
+    const data = await resp.json();
+    if (data.ok) {
+      addBubble(`Done. Workflow instance "${data.instanceName}" has been triggered - the engagement letter will now generate and route automatically.`, 'bot');
+    } else {
+      addBubble(`Something went wrong triggering the workflow: ${data.error}`, 'bot');
+    }
+  } catch (err) {
+    addBubble(`Network error submitting to Docusign: ${err.message}`, 'bot');
+  }
+}
+
+askNext();
+</script>
+</body>
+</html>
